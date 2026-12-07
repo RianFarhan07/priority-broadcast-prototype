@@ -9,6 +9,7 @@
         body { font-family: var(--font-family, "Segoe UI", Arial, sans-serif); max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
         .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.75rem; }
         .block { margin-top: 1rem; }
+        .summary { margin-top: 0.35rem; }
     </style>
 </h:head>
 <h:body>
@@ -21,17 +22,25 @@
                 <p:outputLabel for="messageInput" value="Message"/>
                 <p:inputTextarea id="messageInput" value="#{broadcastPage.message}" required="true"
                                  requiredMessage="Message is required." maxlength="500" rows="3"
-                                 autoResize="false"/>
+                                 autoResize="false" disabled="#{broadcastPage.running}"/>
             </div>
 
             <p:commandButton id="startButton" value="Start Priority Broadcast" icon="pi pi-play"
                              action="#{broadcastPage.start}"
                              process="@this messageInput customerTable"
-                             update="messages broadcastPanel"/>
+                             update="messages broadcastPanel pollContainer"
+                             disabled="#{broadcastPage.running}"/>
+
+            <div class="block">
+                <p:progressBar id="progress" value="#{broadcastPage.progressPercent}" labelTemplate="{value}%"/>
+                <div class="summary">
+                    <h:outputText id="summary" value="#{broadcastPage.summary}"/>
+                </div>
+            </div>
 
             <p:dataTable id="customerTable" styleClass="block" value="#{broadcastPage.customers}" var="c"
                          rowKey="#{c.id}" selection="#{broadcastPage.selectedCustomers}"
-                         selectionRowMode="none">
+                         selectionRowMode="none" selectionDisabled="#{broadcastPage.running}">
                 <p:column selectionBox="true" style="width: 3rem"/>
                 <p:column headerText="Name">
                     <h:outputText value="#{c.name}"/>
@@ -46,6 +55,16 @@
                                   rendered="#{not broadcastPage.hasStatus(c)}"/>
                 </p:column>
             </p:dataTable>
+        </h:panelGroup>
+
+        <!--
+            Not part of broadcastPanel: the poll updates the panel but never itself, so its timer is
+            only recreated when Start re-renders this container.
+        -->
+        <h:panelGroup id="pollContainer">
+            <p:poll id="poller" interval="1" autoStart="#{broadcastPage.running}"
+                    stop="#{not broadcastPage.running}" listener="#{broadcastPage.refresh}"
+                    process="@this" update="broadcastPanel"/>
         </h:panelGroup>
     </h:form>
 </h:body>

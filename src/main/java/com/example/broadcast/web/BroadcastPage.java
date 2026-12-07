@@ -74,6 +74,30 @@ public class BroadcastPage implements Serializable {
         }
     }
 
+    /** Listener of p:poll: takes the next snapshot. */
+    public void refresh() {
+        // A job that is gone (the field is transient) ends the "running" state, so polling stops.
+        snapshot = job == null ? null : job.snapshot();
+    }
+
+    public boolean isRunning() {
+        return snapshot != null && !snapshot.finished();
+    }
+
+    public int getProgressPercent() {
+        return snapshot == null ? 0 : snapshot.percent();
+    }
+
+    public String getSummary() {
+        if (snapshot == null) {
+            return "No broadcast yet";
+        }
+        return "Processed " + snapshot.processed() + "/" + snapshot.total()
+                + " · Sent " + snapshot.sent()
+                + " · Failed " + snapshot.failed()
+                + " · " + (snapshot.finished() ? "Completed" : "Running…");
+    }
+
     public String statusLabel(Customer customer) {
         DeliveryStatus status = statusOf(customer);
         return status == null ? NO_STATUS : status.name();
