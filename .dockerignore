@@ -1,0 +1,4 @@
+# Only the build inputs are sent to Docker.
+*
+!pom.xml
+!src
