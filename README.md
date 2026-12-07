@@ -42,7 +42,7 @@ downloads it.
 
 ```bash
 ./mvnw wildfly:run          # Linux, macOS
-mvnw.cmd wildfly:run        # Windows
+.\mvnw.cmd wildfly:run      # Windows
 ```
 
 This builds the WAR, then downloads and starts WildFly. The first run takes a few minutes and needs
@@ -185,7 +185,7 @@ is finished.
 
 ```bash
 ./mvnw test          # Linux, macOS
-mvnw.cmd test        # Windows
+.\mvnw.cmd test      # Windows
 ```
 
 The tests need no server and finish in a few seconds. They cover the mock gateway and its

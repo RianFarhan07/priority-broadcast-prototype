@@ -5,7 +5,8 @@ services:
       - "8080:8080"
     environment:
       # Mock gateway settings. A value set in your shell overrides the default.
+      # To hard-code a value instead, replace the line below, for example with:
+      # BROADCAST_FAILURE_RATE: "0.5"   # see more failures in a demo
       BROADCAST_FAILURE_RATE: "${BROADCAST_FAILURE_RATE:-0.10}"
       BROADCAST_MIN_DELAY_MS: "${BROADCAST_MIN_DELAY_MS:-1000}"
       BROADCAST_MAX_DELAY_MS: "${BROADCAST_MAX_DELAY_MS:-2000}"
-      # BROADCAST_FAILURE_RATE: "0.5"   # see more failures in a demo
