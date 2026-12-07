@@ -4,11 +4,49 @@
       xmlns:p="primefaces">
 <h:head>
     <title>Priority Broadcast</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <style>
+        body { font-family: var(--font-family, "Segoe UI", Arial, sans-serif); max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+        .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.75rem; }
+        .block { margin-top: 1rem; }
+    </style>
 </h:head>
 <h:body>
     <h1>Priority Broadcast</h1>
     <h:form id="broadcastForm">
-        <p:commandButton id="startButton" value="Start Priority Broadcast"/>
+        <p:messages id="messages" showDetail="false" closable="true"/>
+
+        <h:panelGroup id="broadcastPanel" layout="block">
+            <div class="field">
+                <p:outputLabel for="messageInput" value="Message"/>
+                <p:inputTextarea id="messageInput" value="#{broadcastPage.message}" required="true"
+                                 requiredMessage="Message is required." maxlength="500" rows="3"
+                                 autoResize="false"/>
+            </div>
+
+            <p:commandButton id="startButton" value="Start Priority Broadcast" icon="pi pi-play"
+                             action="#{broadcastPage.start}"
+                             process="@this messageInput customerTable"
+                             update="messages broadcastPanel"/>
+
+            <p:dataTable id="customerTable" styleClass="block" value="#{broadcastPage.customers}" var="c"
+                         rowKey="#{c.id}" selection="#{broadcastPage.selectedCustomers}"
+                         selectionRowMode="none">
+                <p:column selectionBox="true" style="width: 3rem"/>
+                <p:column headerText="Name">
+                    <h:outputText value="#{c.name}"/>
+                </p:column>
+                <p:column headerText="Phone Number">
+                    <h:outputText value="#{c.phoneNumber}"/>
+                </p:column>
+                <p:column headerText="Status" style="width: 9rem">
+                    <p:tag value="#{broadcastPage.statusLabel(c)}" severity="#{broadcastPage.statusSeverity(c)}"
+                           rendered="#{broadcastPage.hasStatus(c)}"/>
+                    <h:outputText value="#{broadcastPage.statusLabel(c)}"
+                                  rendered="#{not broadcastPage.hasStatus(c)}"/>
+                </p:column>
+            </p:dataTable>
+        </h:panelGroup>
     </h:form>
 </h:body>
 </html>
