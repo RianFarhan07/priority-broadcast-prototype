@@ -4,6 +4,7 @@ import com.example.broadcast.model.Customer;
 import com.example.broadcast.model.CustomerRepository;
 import com.example.broadcast.model.DeliveryStatus;
 import com.example.broadcast.service.BroadcastJob;
+import com.example.broadcast.service.BroadcastRegistry;
 import com.example.broadcast.service.BroadcastService;
 import com.example.broadcast.service.BroadcastSnapshot;
 import jakarta.annotation.PostConstruct;
@@ -15,11 +16,17 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** State and actions of broadcast.xhtml for one browser tab. */
+/**
+ * State and actions of broadcast.xhtml for one browser tab.
+ *
+ * <p>The form belongs to the tab (view scope); the running broadcast belongs to the browser session
+ * ({@link BroadcastRegistry}). Only request threads use this bean, never the worker.
+ */
 @Named
 @ViewScoped
 public class BroadcastPage implements Serializable {
@@ -35,13 +42,17 @@ public class BroadcastPage implements Serializable {
     @Inject
     private BroadcastService broadcastService;
 
+    @Inject
+    private BroadcastRegistry registry;
+
     private List<Customer> customers;
     private List<Customer> selectedCustomers;
     private String message;
 
-    private transient BroadcastJob job;
-
-    /** One snapshot per request: every getter reads this field, so one render is consistent. */
+    /**
+     * One snapshot per request: it is taken once by an action and every getter reads this field,
+     * so the progress bar, the summary and the table of one render always agree.
+     */
     private BroadcastSnapshot snapshot;
 
     @PostConstruct
@@ -49,6 +60,8 @@ public class BroadcastPage implements Serializable {
         customers = customerRepository.findAll();
         selectedCustomers = new ArrayList<>(customers);
         message = SAMPLE_MESSAGE;
+        // After a refresh (or in a new tab) show the session's current or last broadcast.
+        showCurrentBroadcast();
     }
 
     public void start() {
@@ -66,18 +79,34 @@ public class BroadcastPage implements Serializable {
             return;
         }
         try {
-            job = broadcastService.start(recipients, message);
-            snapshot = job.snapshot();
+            Optional<BroadcastJob> started =
+                    registry.tryStart(() -> broadcastService.start(recipients, message));
+            if (started.isPresent()) {
+                snapshot = started.get().snapshot();
+            } else {
+                addMessage(FacesMessage.SEVERITY_INFO, "A broadcast is already running in this browser session.");
+                showCurrentBroadcast();
+            }
         } catch (RejectedExecutionException e) {
             LOG.log(Level.WARNING, "The broadcast task was rejected", e);
             addMessage(FacesMessage.SEVERITY_ERROR, "Could not start the broadcast. Please try again.");
         }
     }
 
-    /** Listener of p:poll: takes the next snapshot. */
+    /** Listener of p:poll. */
     public void refresh() {
-        // A job that is gone (the field is transient) ends the "running" state, so polling stops.
-        snapshot = job == null ? null : job.snapshot();
+        showCurrentBroadcast();
+    }
+
+    /** Takes a new snapshot of the session's broadcast and mirrors its input in the form. */
+    private void showCurrentBroadcast() {
+        Optional<BroadcastJob> current = registry.current();
+        current.ifPresent(job -> {
+            message = job.message();
+            selectedCustomers = new ArrayList<>(job.recipients());
+        });
+        // No job means not running, which also stops the polling.
+        snapshot = current.map(BroadcastJob::snapshot).orElse(null);
     }
 
     public boolean isRunning() {
