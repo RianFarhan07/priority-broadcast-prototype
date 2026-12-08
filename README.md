@@ -6,7 +6,7 @@ A single-page Java and PrimeFaces prototype. You pick customers, write a message
 through AJAX polling, without any full page reload.
 
 The answers to the challenge questions (architecture, scalability, resilience) are in
-[ANSWERS.md](ANSWERS.md).
+[ANSWERS.md](ANSWERS.md) (written in Indonesian).
 
 ## Contents
 
@@ -90,7 +90,7 @@ You can also edit the `environment:` section of `docker-compose.yml`.
 | Thread safety | See [Thread safety](#thread-safety) |
 | Separation of UI, business logic and integration | Packages `web`, `service`, `integration`, `model` |
 | Run instructions | This file |
-| Challenge questions | [ANSWERS.md](ANSWERS.md) |
+| Challenge questions | [ANSWERS.md](ANSWERS.md) (in Indonesian) |
 
 ## Design notes
 
